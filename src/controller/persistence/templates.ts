@@ -1,15 +1,14 @@
-import type { TemplateJSON } from "@/model/template";
-
 export type StudyPlanTemplate = {
     /** File name without extension, shown in the template picker. */
     name: string;
-    content: TemplateJSON;
+    /** Raw document; run through parseStudyPlanDocument before use. */
+    content: unknown;
 };
 
-const templateModules = import.meta.glob<TemplateJSON>(
-    "@/assets/templates/*.json",
-    { eager: true, import: "default" },
-);
+const templateModules = import.meta.glob("@/assets/templates/*.json", {
+    eager: true,
+    import: "default",
+});
 
 /** All bundled templates from src/assets/templates, sorted by file name. */
 export const studyPlanTemplates: StudyPlanTemplate[] = Object.entries(

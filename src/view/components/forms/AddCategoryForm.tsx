@@ -1,13 +1,15 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import type { StudyPlanDispatch } from "@/controller/state/actions";
+import type { Category } from "@/model/category";
 
 type Props = {
+    categories: Category[];
     dispatch: StudyPlanDispatch;
     onSuccess?: () => void;
 };
 
-export function AddCategoryForm({ dispatch, onSuccess }: Props) {
+export function AddCategoryForm({ categories, dispatch, onSuccess }: Props) {
     const [categoryName, setCategoryName] = useState("");
     const [categoryCredits, setCategoryCredits] = useState("");
     const [error, setError] = useState<string | null>(null);
@@ -21,6 +23,14 @@ export function AddCategoryForm({ dispatch, onSuccess }: Props) {
 
         if (!trimmedName) {
             setError("Bitte einen Kategorienamen eingeben.");
+            return;
+        }
+        if (
+            categories.some(
+                (c) => c.name.trim().toLowerCase() === trimmedName.toLowerCase(),
+            )
+        ) {
+            setError(`Die Kategorie „${trimmedName}“ existiert bereits.`);
             return;
         }
         if (

@@ -1,11 +1,24 @@
 import StudyPlanTopToolbar from "@/view/components/StudyPlanTopToolbar";
 import StudyPlanBoard from "@/view/components/StudyPlanBoard";
-import { useReducer } from "react";
+import { useEffect, useReducer } from "react";
 import { studyPlanReducer } from "@/controller/state/reducer";
 import { initialState } from "@/controller/state/initialState";
+import {
+    loadStudyPlan,
+    saveStudyPlan,
+} from "@/controller/persistence/studyPlanStorage";
 
 function StudyPlanner() {
-    const [state, dispatch] = useReducer(studyPlanReducer, initialState);
+    const [state, dispatch] = useReducer(
+        studyPlanReducer,
+        undefined,
+        () => loadStudyPlan() ?? initialState,
+    );
+
+    // Autosave so the plan survives page reloads.
+    useEffect(() => {
+        saveStudyPlan(state);
+    }, [state]);
 
     return (
         <div className="study-planner">

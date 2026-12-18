@@ -4,6 +4,7 @@ import {
     findTemplate,
     studyPlanTemplates,
 } from "@/controller/persistence/templates";
+import { parseStudyPlanDocument } from "@/controller/persistence/studyPlanDocument";
 import type { StudyPlanDispatch } from "@/controller/state/actions";
 
 type Props = {
@@ -22,9 +23,20 @@ export function LoadPlanForm({ dispatch, onSuccess }: Props) {
         const tpl = findTemplate(name);
         if (!tpl) return;
 
-        dispatch({ type: "LOAD_STUDY_PLAN", state: tpl.content.plan });
-        setError(null);
-        onSuccess?.();
+        try {
+            dispatch({
+                type: "LOAD_STUDY_PLAN",
+                state: parseStudyPlanDocument(tpl.content),
+            });
+            setError(null);
+            onSuccess?.();
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? `Vorlage „${name}“: ${err.message}`
+                    : "Vorlage konnte nicht geladen werden.",
+            );
+        }
     };
 
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -38,6 +38,10 @@ export function studyPlanReducer(
 
         case "ADD_CATEGORY": {
             const { category } = action;
+            // Categories are keyed by name, so a duplicate would merge cells.
+            if (state.categories.some((c) => c.name === category.name)) {
+                return state;
+            }
             return {
                 ...state,
                 categories: [...state.categories, category],
@@ -72,9 +76,12 @@ export function studyPlanReducer(
 
         case "REMOVE_MODULE": {
             const { moduleId } = action;
+            const modules = { ...state.modules };
+            delete modules[moduleId];
 
             return {
                 ...state,
+                modules,
                 semesters: state.semesters.map((s) => ({
                     ...s,
                     modulesByCategory: withoutModule(

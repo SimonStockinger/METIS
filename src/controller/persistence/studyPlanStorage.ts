@@ -1,37 +1,30 @@
 import type { StudyPlanState } from "@/model/studyPlan";
+import {
+    createStudyPlanDocument,
+    parseStudyPlanDocument,
+} from "./studyPlanDocument";
 
 const STORAGE_KEY = "study-plan";
 
-type StudyPlanDocument = {
-  version: 1;
-  updatedAt: string;
-  plan: StudyPlanState;
-};
-
+/** Persists the plan to localStorage. Failures (quota, private mode) are logged, not thrown. */
 export function saveStudyPlan(plan: StudyPlanState) {
-  const document: StudyPlanDocument = {
-    version: 1,
-    updatedAt: new Date().toISOString(),
-    plan
-  };
-
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(document));
+    try {
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(createStudyPlanDocument(plan)),
+        );
+    } catch (err) {
+        console.warn("Studienplan konnte nicht gespeichert werden.", err);
+    }
 }
 
+/** Restores the last saved plan, or null if none exists or it is unreadable. */
 export function loadStudyPlan(): StudyPlanState | null {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) return null;
-
-  try {
-    const parsed = JSON.parse(raw) as StudyPlanDocument;
-
-    if (parsed.version !== 1) {
-      console.warn("Unsupported study plan version");
-      return null;
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? parseStudyPlanDocument(JSON.parse(raw)) : null;
+    } catch (err) {
+        console.warn("Gespeicherter Studienplan ist ungültig.", err);
+        return null;
     }
-
-    return parsed.plan;
-  } catch {
-    return null;
-  }
 }

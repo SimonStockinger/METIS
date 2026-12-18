@@ -60,6 +60,7 @@ function StudyPlanBoardToolbar({
                 title="Neue Kategorie"
             >
                 <AddCategoryForm
+                    categories={state.categories}
                     dispatch={dispatch}
                     onSuccess={() => setIsAddCategoryOpen(false)}
                 />

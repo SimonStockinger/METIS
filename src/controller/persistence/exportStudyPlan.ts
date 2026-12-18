@@ -1,13 +1,8 @@
 import type { StudyPlanState } from "@/model/studyPlan";
-
-const JSON_VERSION = 2;
+import { createStudyPlanDocument } from "./studyPlanDocument";
 
 function exportStudyPlan(state: StudyPlanState) {
-    const payload = {
-        version: JSON_VERSION,
-        updatedAt: new Date().toISOString(),
-        plan: state,
-    };
+    const payload = createStudyPlanDocument(state);
 
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
         type: "application/json",
