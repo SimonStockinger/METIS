@@ -1,15 +1,16 @@
 import { useState } from "react";
 import exportStudyPlan from "@/controller/persistence/exportStudyPlan";
-import { initialState } from "@/controller/state/initialState";
+import type { StudyPlanState } from "@/model/studyPlan";
+import type { StudyPlanDispatch } from "@/controller/state/actions";
 import { Modal } from "@/view/components/forms/Modal";
 import { LoadPlanForm } from "@/view/components/forms/LoadPlanForm";
 
-type StudyPlanTopToolbarProbs = {
-    state: typeof initialState;
-    dispatch: any;
+type Props = {
+    state: StudyPlanState;
+    dispatch: StudyPlanDispatch;
 };
 
-function StudyPlanTopToolbar({ state, dispatch }: StudyPlanTopToolbarProbs) {
+function StudyPlanTopToolbar({ state, dispatch }: Props) {
     const [isLoadOpen, setIsLoadOpen] = useState(false);
 
     return (

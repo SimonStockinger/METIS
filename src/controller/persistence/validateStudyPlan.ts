@@ -1,18 +1,20 @@
 import type { StudyPlanState } from "@/model/studyPlan";
 
-export function isValidStudyPlanDocument(
-  data: any
-): data is {
-  version: 1;
-  updatedAt: string;
-  plan: StudyPlanState;
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null;
+}
+
+export function isValidStudyPlanDocument(data: unknown): data is {
+    version: 1;
+    updatedAt: string;
+    plan: StudyPlanState;
 } {
-  return (
-    data &&
-    data.version === 1 &&
-    typeof data.updatedAt === "string" &&
-    typeof data.plan === "object" &&
-    Array.isArray(data.plan.semesters) &&
-    typeof data.plan.modules === "object"
-  );
+    return (
+        isRecord(data) &&
+        data.version === 1 &&
+        typeof data.updatedAt === "string" &&
+        isRecord(data.plan) &&
+        Array.isArray(data.plan.semesters) &&
+        typeof data.plan.modules === "object"
+    );
 }

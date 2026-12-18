@@ -1,6 +1,6 @@
 export type Semester = {
-  id: string;
-  label: string;
-  order: number;
-  modulesByCategory: Record<string, string[]>; 
+    id: string;
+    label: string;
+    order: number;
+    modulesByCategory: Record<string, string[]>;
 };

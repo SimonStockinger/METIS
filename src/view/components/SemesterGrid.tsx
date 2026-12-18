@@ -1,23 +1,24 @@
 import { useDroppable } from "@dnd-kit/core";
+import type { CSSProperties } from "react";
 import type { Semester } from "@/model/semester";
 import type { Module } from "@/model/module";
-import { ModuleCard } from "./ModuleCard";
 import type { Category } from "@/model/category";
-import type { CountMode } from "./assets/CountModeToggle";
+import type { CountMode } from "@/model/countMode";
+import type { StudyPlanDispatch } from "@/controller/state/actions";
+import {
+    categoryEcts,
+    summarizeSemesters,
+} from "@/controller/selectors/ects";
+import { ModuleCard } from "./ModuleCard";
+import type { CellDropData } from "./dnd";
 
 type Props = {
     semesters: Semester[];
     modules: Record<string, Module>;
     categories: Category[];
-    dispatch: any;
+    dispatch: StudyPlanDispatch;
     countMode: CountMode;
 };
-
-function ectsOf(mod: Module | undefined, countMode: CountMode): number {
-    if (!mod) return 0;
-    if (countMode === "passed" && !mod.passed) return 0;
-    return mod.ects;
-}
 
 export function SemesterGrid({
     semesters,
@@ -26,31 +27,19 @@ export function SemesterGrid({
     dispatch,
     countMode,
 }: Props) {
-    let cumulativeECTS = 0;
-
-    const categoryTotals: Record<string, number> = {};
-    for (const cat of categories) {
-        categoryTotals[cat.name] = semesters.reduce((sum, semester) => {
-            const ids = semester.modulesByCategory[cat.name] ?? [];
-            return (
-                sum +
-                ids.reduce(
-                    (modAcc, id) => modAcc + ectsOf(modules[id], countMode),
-                    0,
-                )
-            );
-        }, 0);
-    }
+    const columnStyle = { "--cols": categories.length } as CSSProperties;
+    const summaries = summarizeSemesters(
+        semesters,
+        categories,
+        modules,
+        countMode,
+    );
+    const totalEcts = summaries.at(-1)?.cumulativeEcts ?? 0;
 
     return (
         <>
             <div className="semester-grid">
-                <div
-                    className="semester-grid-header"
-                    style={
-                        { "--cols": categories.length } as React.CSSProperties
-                    }
-                >
+                <div className="semester-grid-header" style={columnStyle}>
                     <div className="semester-label-header">Semester</div>
 
                     {categories.map((cat) => (
@@ -58,7 +47,14 @@ export function SemesterGrid({
                             <div>{cat.name}</div>
                             <div>{cat.credits} LP</div>
                             <div className="category-total">
-                                ({categoryTotals[cat.name]})
+                                (
+                                {categoryEcts(
+                                    cat.name,
+                                    semesters,
+                                    modules,
+                                    countMode,
+                                )}
+                                )
                             </div>
                         </div>
                     ))}
@@ -66,70 +62,45 @@ export function SemesterGrid({
                 </div>
 
                 <div className="semester-grid-rows">
-                    {semesters.map((semester) => {
-                        const semesterECTS = categories.reduce((sum, cat) => {
-                            const ids =
-                                semester.modulesByCategory[cat.name] ?? [];
-                            return (
-                                sum +
-                                ids.reduce(
-                                    (modAcc, id) =>
-                                        modAcc + ectsOf(modules[id], countMode),
-                                    0,
-                                )
-                            );
-                        }, 0);
-
-                        cumulativeECTS += semesterECTS;
-
-                        return (
-                            <div
-                                key={semester.id}
-                                className="semester-row"
-                                style={
-                                    {
-                                        "--cols": categories.length,
-                                    } as React.CSSProperties
-                                }
-                            >
-                                <div className="semester-label">
-                                    {semester.label}
-                                </div>
-                                {categories.map((cat) => {
-                                    const moduleIds =
+                    {summaries.map(({ semester, ects, cumulativeEcts }) => (
+                        <div
+                            key={semester.id}
+                            className="semester-row"
+                            style={columnStyle}
+                        >
+                            <div className="semester-label">
+                                {semester.label}
+                            </div>
+                            {categories.map((cat) => (
+                                <SemesterCell
+                                    key={cat.name}
+                                    semesterId={semester.id}
+                                    categoryStr={cat.name}
+                                    modules={(
                                         semester.modulesByCategory[cat.name] ??
-                                        [];
-                                    const validModules = moduleIds
+                                        []
+                                    )
                                         .map((id) => modules[id])
                                         .filter((mod): mod is Module =>
                                             Boolean(mod),
-                                        );
+                                        )}
+                                    dispatch={dispatch}
+                                />
+                            ))}
 
-                                    return (
-                                        <SemesterCell
-                                            key={cat.name}
-                                            semesterId={semester.id}
-                                            categoryStr={cat.name}
-                                            modules={validModules}
-                                            dispatch={dispatch}
-                                        />
-                                    );
-                                })}
-
-                                <div className="semester-cell semester-summary-cell">
-                                    <div>{semesterECTS} LP</div>
-                                    <div>&Sigma; {cumulativeECTS}</div>
-                                </div>
+                            <div className="semester-cell semester-summary-cell">
+                                <div>{ects} LP</div>
+                                <div>&Sigma; {cumulativeEcts}</div>
                             </div>
-                        );
-                    })}
+                        </div>
+                    ))}
                 </div>
             </div>
 
             <div className="semester-footer">
                 <div className="semester-grid-total">
                     Gesamt ({countMode === "passed" ? "Bestanden" : "Geplant"}):{" "}
-                    {cumulativeECTS} ECTS
+                    {totalEcts} ECTS
                 </div>
             </div>
         </>
@@ -140,7 +111,7 @@ type CellProps = {
     semesterId: string;
     categoryStr: string;
     modules: Module[];
-    dispatch: any;
+    dispatch: StudyPlanDispatch;
 };
 
 function SemesterCell({
@@ -149,9 +120,10 @@ function SemesterCell({
     modules,
     dispatch,
 }: CellProps) {
+    const dropData: CellDropData = { semesterId, categoryStr };
     const { setNodeRef, isOver } = useDroppable({
         id: `${semesterId}-${categoryStr}`,
-        data: { semesterId, categoryStr },
+        data: dropData,
     });
 
     return (

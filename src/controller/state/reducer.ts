@@ -1,5 +1,19 @@
 import type { StudyPlanState } from "@/model/studyPlan";
+import type { Semester } from "@/model/semester";
 import type { Action } from "./actions";
+
+/** Returns a copy of the semester's cells with `moduleId` removed everywhere. */
+function withoutModule(
+    modulesByCategory: Semester["modulesByCategory"],
+    moduleId: string,
+): Semester["modulesByCategory"] {
+    return Object.fromEntries(
+        Object.entries(modulesByCategory).map(([cat, ids]) => [
+            cat,
+            ids.filter((id) => id !== moduleId),
+        ]),
+    );
+}
 
 export function studyPlanReducer(
     state: StudyPlanState,
@@ -61,21 +75,13 @@ export function studyPlanReducer(
 
             return {
                 ...state,
-                semesters: state.semesters.map((s) => {
-                    const cleanedModulesByCategory = Object.fromEntries(
-                        Object.entries(s.modulesByCategory).map(
-                            ([cat, ids]) => [
-                                cat,
-                                ids.filter((id) => id !== moduleId),
-                            ],
-                        ),
-                    );
-
-                    return {
-                        ...s,
-                        modulesByCategory: cleanedModulesByCategory,
-                    };
-                }),
+                semesters: state.semesters.map((s) => ({
+                    ...s,
+                    modulesByCategory: withoutModule(
+                        s.modulesByCategory,
+                        moduleId,
+                    ),
+                })),
             };
         }
 
@@ -96,25 +102,23 @@ export function studyPlanReducer(
         }
 
         case "MOVE_MODULE": {
-            const { moduleId, to } = action;
+            const { moduleId } = action;
+            const { semesterId: targetSemesterId, categoryStr: targetCategory } =
+                action.to;
 
-            if (!to.semesterId || !to.categoryStr) return state;
+            if (!targetSemesterId || !targetCategory) return state;
 
             return {
                 ...state,
                 semesters: state.semesters.map((s) => {
-                    const cleanedModulesByCategory = Object.fromEntries(
-                        Object.entries(s.modulesByCategory).map(
-                            ([cat, ids]) => [
-                                cat,
-                                ids.filter((id) => id !== moduleId),
-                            ],
-                        ),
+                    const cleanedModulesByCategory = withoutModule(
+                        s.modulesByCategory,
+                        moduleId,
                     );
 
-                    if (s.id === to.semesterId) {
-                        cleanedModulesByCategory[to.categoryStr] = [
-                            ...(cleanedModulesByCategory[to.categoryStr] ?? []),
+                    if (s.id === targetSemesterId) {
+                        cleanedModulesByCategory[targetCategory] = [
+                            ...(cleanedModulesByCategory[targetCategory] ?? []),
                             moduleId,
                         ];
                     }

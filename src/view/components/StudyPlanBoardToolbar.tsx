@@ -1,16 +1,17 @@
 import { useState } from "react";
-import { initialState } from "@/controller/state/initialState";
+import type { StudyPlanState } from "@/model/studyPlan";
+import type { StudyPlanDispatch } from "@/controller/state/actions";
 import { Modal } from "@/view/components/forms/Modal";
 import { AddModuleForm } from "@/view/components/forms/AddModuleForm";
 import { AddCategoryForm } from "@/view/components/forms/AddCategoryForm";
 
-type StudyPlanBoardToolbarProbs = {
-    state: typeof initialState;
-    dispatch: any;
+type Props = {
+    state: StudyPlanState;
+    dispatch: StudyPlanDispatch;
 };
 
 type AddSemesterProps = {
-    dispatch: any;
+    dispatch: StudyPlanDispatch;
 };
 
 export function AddSemester({ dispatch }: AddSemesterProps) {
@@ -26,7 +27,7 @@ export function AddSemester({ dispatch }: AddSemesterProps) {
 function StudyPlanBoardToolbar({
     state,
     dispatch,
-}: StudyPlanBoardToolbarProbs) {
+}: Props) {
     const [isAddModuleOpen, setIsAddModuleOpen] = useState(false);
     const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
 

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { initialState } from "@/controller/state/initialState";
+import type { StudyPlanState } from "@/model/studyPlan";
+import type { StudyPlanDispatch } from "@/controller/state/actions";
 
 type Props = {
-    state: typeof initialState;
-    dispatch: any;
+    state: StudyPlanState;
+    dispatch: StudyPlanDispatch;
     onSuccess?: () => void;
 };
 

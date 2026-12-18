@@ -1,20 +1,13 @@
 import { useState } from "react";
 import { importStudyPlan } from "@/controller/persistence/importStudyPlan";
-import type { TemplateJSON } from "@/model/template";
-
-const templateModules = import.meta.glob("@/assets/templates/*.json", {
-    eager: true,
-    import: "default",
-});
-
-const templateEntries: { name: string; content: TemplateJSON }[] =
-    Object.entries(templateModules).map(([path, content]) => {
-        const name = path.split("/").pop()?.replace(".json", "") ?? "";
-        return { name, content: content as TemplateJSON };
-    });
+import {
+    findTemplate,
+    studyPlanTemplates,
+} from "@/controller/persistence/templates";
+import type { StudyPlanDispatch } from "@/controller/state/actions";
 
 type Props = {
-    dispatch: any;
+    dispatch: StudyPlanDispatch;
     onSuccess?: () => void;
 };
 
@@ -26,7 +19,7 @@ export function LoadPlanForm({ dispatch, onSuccess }: Props) {
         setSelectedTemplate(name);
         if (!name) return;
 
-        const tpl = templateEntries.find((t) => t.name === name);
+        const tpl = findTemplate(name);
         if (!tpl) return;
 
         dispatch({ type: "LOAD_STUDY_PLAN", state: tpl.content.plan });
@@ -62,7 +55,7 @@ export function LoadPlanForm({ dispatch, onSuccess }: Props) {
                     onChange={(e) => handleTemplateChange(e.target.value)}
                 >
                     <option value="">Template wählen</option>
-                    {templateEntries.map((tpl) => (
+                    {studyPlanTemplates.map((tpl) => (
                         <option key={tpl.name} value={tpl.name}>
                             {tpl.name}
                         </option>

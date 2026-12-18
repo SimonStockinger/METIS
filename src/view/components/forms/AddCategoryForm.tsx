@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
+import type { StudyPlanDispatch } from "@/controller/state/actions";
 
 type Props = {
-    dispatch: any;
+    dispatch: StudyPlanDispatch;
     onSuccess?: () => void;
 };
 
@@ -36,7 +37,6 @@ export function AddCategoryForm({ dispatch, onSuccess }: Props) {
             category: {
                 name: trimmedName,
                 credits: trimmedCredits,
-                currCreddits: "0",
             },
         });
 

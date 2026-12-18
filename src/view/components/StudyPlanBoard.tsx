@@ -1,25 +1,27 @@
 import { useState } from "react";
 import { DndContext } from "@dnd-kit/core";
-import { initialState } from "@/controller/state/initialState";
+import type { StudyPlanState } from "@/model/studyPlan";
+import type { StudyPlanDispatch } from "@/controller/state/actions";
 import { SemesterGrid } from "@/view/components/SemesterGrid";
 import StudyPlanBoardToolbar from "@/view/components/StudyPlanBoardToolbar";
-import { CountModeToggle } from "@/view/components/assets/CountModeToggle";
-import type { CountMode } from "@/view/components/assets/CountModeToggle";
+import { CountModeToggle } from "@/view/components/CountModeToggle";
+import type { CountMode } from "@/model/countMode";
+import type { CellDropData, ModuleDragData } from "@/view/components/dnd";
 import type { DragEndEvent } from "@dnd-kit/core";
 
-type StudyPlanBoardProbs = {
-    state: typeof initialState;
-    dispatch: any;
+type Props = {
+    state: StudyPlanState;
+    dispatch: StudyPlanDispatch;
 };
 
-function StudyPlanBoard({ state, dispatch }: StudyPlanBoardProbs) {
+function StudyPlanBoard({ state, dispatch }: Props) {
     const [countMode, setCountMode] = useState<CountMode>("planned");
     const [isSettingsOpen, setIsSettingsOpen] = useState(true);
 
     const handleDragEnd = ({ active, over }: DragEndEvent) => {
         if (!active.data.current || !over?.data.current) return;
-        const { moduleId, from } = active.data.current as any;
-        const to = over.data.current as any;
+        const { moduleId, from } = active.data.current as ModuleDragData;
+        const to = over.data.current as CellDropData;
         dispatch({
             type: "MOVE_MODULE",
             moduleId,

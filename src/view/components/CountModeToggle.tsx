@@ -1,4 +1,4 @@
-export type CountMode = "planned" | "passed";
+import type { CountMode } from "@/model/countMode";
 
 type Props = {
     mode: CountMode;
