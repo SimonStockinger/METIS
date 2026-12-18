@@ -6,6 +6,7 @@ import {
 } from "@/controller/persistence/templates";
 import { parseStudyPlanDocument } from "@/controller/persistence/studyPlanDocument";
 import type { StudyPlanDispatch } from "@/controller/state/actions";
+import { useNotify } from "@/view/hooks/notify";
 
 type Props = {
     dispatch: StudyPlanDispatch;
@@ -15,6 +16,7 @@ type Props = {
 export function LoadPlanForm({ dispatch, onSuccess }: Props) {
     const [selectedTemplate, setSelectedTemplate] = useState("");
     const [error, setError] = useState<string | null>(null);
+    const notify = useNotify();
 
     const handleTemplateChange = (name: string) => {
         setSelectedTemplate(name);
@@ -28,6 +30,7 @@ export function LoadPlanForm({ dispatch, onSuccess }: Props) {
                 type: "LOAD_STUDY_PLAN",
                 state: parseStudyPlanDocument(tpl.content),
             });
+            notify(`Vorlage „${name}“ geladen.`);
             setError(null);
             onSuccess?.();
         } catch (err) {
@@ -46,6 +49,7 @@ export function LoadPlanForm({ dispatch, onSuccess }: Props) {
         try {
             const plan = await importStudyPlan(file);
             dispatch({ type: "LOAD_STUDY_PLAN", state: plan });
+            notify(`„${file.name}“ geladen.`);
             setError(null);
             onSuccess?.();
         } catch (err) {

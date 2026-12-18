@@ -3,7 +3,7 @@ import type { StudyPlanState } from "@/model/studyPlan";
 import type { StudyPlanDispatch } from "@/controller/state/actions";
 import { Modal } from "@/view/components/forms/Modal";
 import { AddModuleForm } from "@/view/components/forms/AddModuleForm";
-import { AddCategoryForm } from "@/view/components/forms/AddCategoryForm";
+import { CategoryForm } from "@/view/components/forms/CategoryForm";
 
 type Props = {
     state: StudyPlanState;
@@ -59,10 +59,13 @@ function StudyPlanBoardToolbar({
                 onClose={() => setIsAddCategoryOpen(false)}
                 title="Neue Kategorie"
             >
-                <AddCategoryForm
+                <CategoryForm
                     categories={state.categories}
-                    dispatch={dispatch}
-                    onSuccess={() => setIsAddCategoryOpen(false)}
+                    submitLabel="Kategorie hinzufügen"
+                    onSubmit={(category) => {
+                        dispatch({ type: "ADD_CATEGORY", category });
+                        setIsAddCategoryOpen(false);
+                    }}
                 />
             </Modal>
         </div>

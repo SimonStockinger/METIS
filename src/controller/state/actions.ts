@@ -9,9 +9,16 @@ export type CellLocation = {
     categoryStr: string;
 };
 
+/** Drop target: a cell, optionally at a position within it. */
+export type DropLocation = Partial<CellLocation> & {
+    /** Insert position in the target cell; omitted = append. */
+    index?: number;
+};
+
 export type Action =
     | { type: "ADD_SEMESTER" }
     | { type: "REMOVE_SEMESTER"; semesterId: string }
+    | { type: "RENAME_SEMESTER"; semesterId: string; label: string }
     | { type: "ADD_CATEGORY"; category: Category }
     | {
           type: "ADD_MODULE";
@@ -24,9 +31,19 @@ export type Action =
           type: "MOVE_MODULE";
           moduleId: string;
           from: Partial<CellLocation>;
-          to: Partial<CellLocation>;
+          to: DropLocation;
       }
+    | {
+          type: "UPDATE_MODULE";
+          moduleId: string;
+          changes: Pick<Module, "name" | "ects" | "category">;
+      }
+    | { type: "UPDATE_CATEGORY"; name: string; category: Category }
+    | { type: "REMOVE_CATEGORY"; name: string }
+    | { type: "SET_TARGET_ECTS"; targetEcts: number | undefined }
     | { type: "LOAD_STUDY_PLAN"; state: StudyPlanState }
     | { type: "TOGGLE_MODULE_PASSED"; moduleId: string };
 
-export type StudyPlanDispatch = Dispatch<Action>;
+export type StudyPlanDispatch = Dispatch<
+    Action | { type: "UNDO" } | { type: "REDO" }
+>;

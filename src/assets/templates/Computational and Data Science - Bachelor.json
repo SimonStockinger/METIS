@@ -8,7 +8,7 @@
         "credits": "18"
       },
       {
-        "name":  "Praktische Informatik",
+        "name": "Praktische Informatik",
         "credits": "48"
       },
       {
@@ -108,7 +108,7 @@
             "m-num"
           ],
           "Technische Informatik": [],
-            "Wahlbereich": [
+          "Wahlbereich": [
             "m-pros"
           ],
           "Überfachliche Qualifikationen": []
@@ -313,6 +313,7 @@
         "ects": 6,
         "category": "Mathematik"
       }
-    }
+    },
+    "targetEcts": 180
   }
 }

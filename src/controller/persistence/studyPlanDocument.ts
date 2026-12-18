@@ -61,7 +61,17 @@ export function parseStudyPlanDocument(data: unknown): StudyPlanState {
     const modules = parseModules(plan.modules);
     const semesters = parseSemesters(plan.semesters, modules);
 
-    return { categories, semesters, modules: dropUnplaced(modules, semesters) };
+    const targetEcts =
+        typeof plan.targetEcts === "number" && plan.targetEcts > 0
+            ? plan.targetEcts
+            : undefined;
+
+    return {
+        categories,
+        semesters,
+        modules: dropUnplaced(modules, semesters),
+        ...(targetEcts !== undefined && { targetEcts }),
+    };
 }
 
 function parseCategories(raw: unknown): Category[] {

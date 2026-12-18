@@ -226,10 +226,27 @@ body,
 
 /* ADD MODULE / ADD CATEGORY FORMS */
 .add-module-form,
-.add-category-form {
+.add-category-form,
+.load-plan-form {
     display: flex;
     flex-direction: column;
     gap: 12px;
+}
+
+/* "oder" separator with a rule on either side */
+.load-plan-divider {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #888;
+}
+
+.load-plan-divider::before,
+.load-plan-divider::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid #e0e0e0;
 }
 
 .form-field {
@@ -245,7 +262,8 @@ body,
     color: #444;
 }
 
-.form-field input,
+/* input[type] outranks the global input[type="text"] rule further down */
+.form-field input[type],
 .form-field select {
     align-self: stretch;
     max-width: none;
@@ -265,6 +283,20 @@ body,
     align-self: flex-start;
 }
 
+.form-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.form-actions .danger-button {
+    background-color: #dc3545;
+}
+
+.form-actions .danger-button:hover {
+    background-color: #a71d2a;
+}
+
 .semester-grid {
     display: flex;
     flex-direction: column;
@@ -272,13 +304,18 @@ body,
     min-height: 0;
     width: 100%;
     overflow-y: auto;
-    overflow-x: hidden;
+    overflow-x: auto;
     position: relative;
 }
 
 .semester-grid-header {
     display: grid;
-    grid-template-columns: 180px repeat(var(--cols), 1fr) 100px;
+    /* Explicit minmax keeps columns equal and identical across the header
+       and every row; plain 1fr would grow to fit the longest word per row.
+       The 120px floor makes many categories scroll sideways instead of
+       squeezing text into slivers. */
+    grid-template-columns: 130px repeat(var(--cols), minmax(120px, 1fr)) 90px;
+    min-width: calc(220px + var(--cols) * 120px);
     font-weight: 600;
     border-bottom: 2px solid #ccc;
     position: sticky;
@@ -296,7 +333,12 @@ body,
 
 .semester-row {
     display: grid;
-    grid-template-columns: 180px repeat(var(--cols), 1fr) 100px;
+    /* Explicit minmax keeps columns equal and identical across the header
+       and every row; plain 1fr would grow to fit the longest word per row.
+       The 120px floor makes many categories scroll sideways instead of
+       squeezing text into slivers. */
+    grid-template-columns: 130px repeat(var(--cols), minmax(120px, 1fr)) 90px;
+    min-width: calc(220px + var(--cols) * 120px);
     align-items: stretch;
     border-bottom: 1px solid #e0e0e0;
 }
@@ -347,6 +389,81 @@ body,
     font-size: 11px;
 }
 
+/* Edit/delete buttons overlay the corner and appear on hover/focus,
+   so they don't take width away from the text. */
+.category-header,
+.semester-label {
+    position: relative;
+}
+
+.category-header > .category-header-title > .icon-button,
+.semester-label > .icon-button {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background: #fafafa;
+    visibility: hidden;
+}
+
+.category-header:hover .icon-button,
+.category-header .icon-button:focus-visible,
+.semester-label:hover .icon-button,
+.semester-label .icon-button:focus-visible {
+    visibility: visible;
+}
+
+/* Credit progress vs. requirement (category headers, total bar) */
+.category-total.credit-under {
+    color: #c2410c;
+    font-weight: 700;
+}
+
+/* Exceeding the requirement is fine, so "over" reads as fulfilled too. */
+.category-total.credit-met,
+.category-total.credit-over {
+    color: #15803d;
+    font-weight: 700;
+}
+
+/* Beats `.semester-footer > div { display: grid }` */
+.semester-footer .semester-grid-total {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.total-progress {
+    flex: 1;
+    max-width: 320px;
+    height: 10px;
+    accent-color: #c2410c;
+}
+
+.total-progress.credit-met {
+    accent-color: #15803d;
+}
+
+/* Small inline icon buttons (edit category, delete semester) */
+.icon-button,
+.icon-button:hover,
+.icon-button:active {
+    background: transparent;
+    color: #888;
+    padding: 0 4px;
+    font-size: 12px;
+    font-weight: 400;
+    transform: none;
+}
+
+.icon-button:hover {
+    color: #333;
+}
+
+.icon-button-danger:hover {
+    color: #dc2626;
+}
+
+
 .semester-label {
     padding: 8px;
     background: #fafafa;
@@ -355,6 +472,7 @@ body,
     display: flex;
     align-items: center;
     justify-content: center;
+    gap: 4px;
     top: 0;
     border-radius: 4px;
 }
@@ -380,7 +498,7 @@ body,
 
 /* module card */
 .module-card {
-    padding: 10px 14px;
+    padding: 10px 8px;
     margin-bottom: 8px;
     border: 1px solid #e2e8f0;
     background: #ffffff;
@@ -401,6 +519,22 @@ body,
     font-size: 0.95rem;
 }
 
+/* Long names wrap inside the card instead of widening the column:
+   hyphenate where the language allows (needs lang="de"), else break anywhere. */
+.module-card,
+.category-header {
+    min-width: 0;
+}
+
+.module-card-name,
+.category-header-title span {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    /* Only split long compounds (≥12 chars, ≥5 on each side); shorter
+       words move to the next line whole instead of "Ma-thematik". */
+    hyphenate-limit-chars: 12 5 5;
+}
+
 .module-card-ects {
     font-size: 0.8rem;
     color: #64748b;
@@ -416,6 +550,16 @@ body,
 .module-card .module-card-delete {
     background: #fee2e2;
     color: #dc2626;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.module-card .module-card-edit {
+    background: #e0e7ff;
+    color: #4338ca;
     border: none;
     border-radius: 6px;
     padding: 4px 8px;
@@ -508,4 +652,188 @@ input::placeholder,
 textarea::placeholder {
     color: #999;
     opacity: 1;
+}
+
+/* ===== Quality-of-life additions ===== */
+
+/* Drag & drop: source placeholder, insertion line, floating preview */
+.module-card-slot {
+    position: relative;
+    touch-action: manipulation;
+}
+
+.module-card-slot.is-dragging {
+    opacity: 0.35;
+}
+
+.module-card-slot.drop-before::before,
+.module-card-slot.drop-after::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 2px;
+    background: #0080ff;
+}
+
+.module-card-slot.drop-before::before {
+    top: -6px;
+}
+
+.module-card-slot.drop-after::after {
+    bottom: 2px;
+}
+
+.drag-preview {
+    cursor: grabbing;
+    transform: rotate(2deg);
+}
+
+.drag-preview .module-card {
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+    margin-bottom: 0;
+}
+
+/* Inline renaming */
+.inline-edit[type="text"] {
+    width: 100%;
+    max-width: none;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.semester-label-text {
+    cursor: text;
+}
+
+/* Undo/redo + autosave hint in the top toolbar */
+.toolbar-separator {
+    width: 1px;
+    align-self: stretch;
+    background: #d0d0d0;
+}
+
+.history-button {
+    font-size: 14px;
+    padding: 2px 10px;
+}
+
+.save-indicator {
+    font-size: 12px;
+    color: #15803d;
+    animation: save-fade 2.5s ease forwards;
+}
+
+@keyframes save-fade {
+    0%,
+    60% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
+/* Undo toast */
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: 64px;
+    transform: translateX(-50%);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px 10px 16px;
+    background: #1f2937;
+    color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    font-size: 13px;
+}
+
+.toast .toast-undo {
+    background: transparent;
+    color: #93c5fd;
+    padding: 2px 6px;
+}
+
+.toast .toast-undo:hover {
+    background: rgba(255, 255, 255, 0.1);
+    transform: none;
+}
+
+.toast .toast-close {
+    background: transparent;
+    color: #9ca3af;
+    font-size: 16px;
+    padding: 0 4px;
+}
+
+.toast .toast-close:hover {
+    background: transparent;
+    color: #fff;
+    transform: none;
+}
+
+/* Empty-state guide */
+.empty-state {
+    align-self: center;
+    width: 100%;
+    max-width: 480px;
+    margin: 24px auto;
+    padding: 24px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    text-align: left;
+}
+
+.empty-state h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.empty-state p {
+    margin: 0;
+    color: #555;
+    font-size: 13px;
+}
+
+.empty-state .empty-state-primary {
+    align-self: stretch;
+    padding: 8px;
+    font-size: 13px;
+}
+
+.empty-state-steps {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.empty-state-steps li > * {
+    vertical-align: middle;
+}
+
+.empty-state-steps li > span:first-child {
+    margin-right: 8px;
+}
+
+.empty-state-steps li.done > span:first-child {
+    color: #888;
+    text-decoration: line-through;
+}
+
+.empty-state-check {
+    color: #15803d;
+    font-weight: 700;
 }

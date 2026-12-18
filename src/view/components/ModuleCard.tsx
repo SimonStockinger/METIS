@@ -1,68 +1,169 @@
-import { useDraggable } from "@dnd-kit/core";
+import { useContext, useState } from "react";
+import { useDraggable, useDroppable } from "@dnd-kit/core";
 import type { Module } from "@/model/module";
 import type { StudyPlanDispatch } from "@/controller/state/actions";
-import type { ModuleDragData } from "@/view/components/dnd";
+import { InlineEdit } from "@/view/components/InlineEdit";
+import { useNotify } from "@/view/hooks/notify";
+import {
+    DropIndicatorContext,
+    type DropData,
+    type ModuleDragData,
+} from "@/view/components/dnd";
 
 type Props = {
     module: Module;
     semesterId: string;
     categoryStr: string;
+    /** Position within its cell, for drop-to-reorder. */
+    index: number;
     dispatch: StudyPlanDispatch;
+    onEdit: () => void;
 };
 
+/** Draggable, droppable module card with inline renaming. */
 export function ModuleCard({
     module,
     semesterId,
     categoryStr,
+    index,
     dispatch,
+    onEdit,
 }: Props) {
+    const [isRenaming, setIsRenaming] = useState(false);
+    const notify = useNotify();
+    const indicator = useContext(DropIndicatorContext);
+
     const dragData: ModuleDragData = {
         moduleId: module.id,
         from: { semesterId, categoryStr },
     };
-    const { attributes, listeners, setNodeRef, transform } = useDraggable({
-        id: module.id,
-        data: dragData,
+    const {
+        attributes,
+        listeners,
+        setNodeRef: setDragRef,
+        isDragging,
+    } = useDraggable({ id: module.id, data: dragData, disabled: isRenaming });
+
+    const dropData: DropData = {
+        kind: "card",
+        moduleId: module.id,
+        semesterId,
+        categoryStr,
+        index,
+    };
+    const { setNodeRef: setDropRef } = useDroppable({
+        id: `card:${module.id}`,
+        data: dropData,
     });
 
-    const handleDelete = () => {
-        dispatch({
-            type: "REMOVE_MODULE",
-            moduleId: module.id,
-        });
-    };
-
-    const handleTogglePassed = () => {
-        dispatch({
-            type: "TOGGLE_MODULE_PASSED",
-            moduleId: module.id,
-        });
-    };
+    const dropClass =
+        indicator?.moduleId === module.id ? `drop-${indicator.position}` : "";
 
     return (
         <div
-            ref={setNodeRef}
+            ref={(node) => {
+                setDragRef(node);
+                setDropRef(node);
+            }}
             {...listeners}
             {...attributes}
-            className={`module-card ${module.passed ? "passed" : "planned"}`}
-            style={{
-                transform: transform
-                    ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
-                    : undefined,
-            }}
+            className={`module-card-slot ${isDragging ? "is-dragging" : ""} ${dropClass}`}
         >
+            <ModuleCardView
+                module={module}
+                name={
+                    isRenaming ? (
+                        <InlineEdit
+                            value={module.name}
+                            ariaLabel="Modulname"
+                            onCommit={(name) => {
+                                setIsRenaming(false);
+                                const trimmed = name.trim();
+                                if (trimmed && trimmed !== module.name) {
+                                    dispatch({
+                                        type: "UPDATE_MODULE",
+                                        moduleId: module.id,
+                                        changes: {
+                                            name: trimmed,
+                                            ects: module.ects,
+                                            category: categoryStr,
+                                        },
+                                    });
+                                }
+                            }}
+                            onCancel={() => setIsRenaming(false)}
+                        />
+                    ) : undefined
+                }
+                onRename={() => setIsRenaming(true)}
+                onEdit={onEdit}
+                onDelete={() => {
+                    dispatch({ type: "REMOVE_MODULE", moduleId: module.id });
+                    notify(`„${module.name}“ entfernt.`);
+                }}
+                onTogglePassed={() =>
+                    dispatch({
+                        type: "TOGGLE_MODULE_PASSED",
+                        moduleId: module.id,
+                    })
+                }
+            />
+        </div>
+    );
+}
+
+type ViewProps = {
+    module: Module;
+    /** Replaces the name text (e.g. with an inline editor). */
+    name?: React.ReactNode;
+    onRename?: () => void;
+    onEdit?: () => void;
+    onDelete?: () => void;
+    onTogglePassed?: () => void;
+};
+
+/** Presentational card; also used, without handlers, as the drag preview. */
+export function ModuleCardView({
+    module,
+    name,
+    onRename,
+    onEdit,
+    onDelete,
+    onTogglePassed,
+}: ViewProps) {
+    const stop = (e: React.PointerEvent) => e.stopPropagation();
+
+    return (
+        <div className={`module-card ${module.passed ? "passed" : "planned"}`}>
             <div>
-                <div className="module-card-name">{module.name}</div>
+                {name ?? (
+                    <div
+                        className="module-card-name"
+                        title="Doppelklick zum Umbenennen"
+                        onDoubleClick={onRename}
+                    >
+                        {module.name}
+                    </div>
+                )}
                 <div className="module-card-ects">{module.ects} ECTS</div>
             </div>
 
             <div className="module-card-actions">
                 <button
                     type="button"
+                    className="module-card-edit"
+                    title="Modul bearbeiten"
+                    onPointerDown={stop}
+                    onClick={onEdit}
+                >
+                    ✎
+                </button>
+                <button
+                    type="button"
                     className="module-card-delete"
                     title="Modul entfernen"
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={handleDelete}
+                    onPointerDown={stop}
+                    onClick={onDelete}
                 >
                     ✕
                 </button>
@@ -74,8 +175,8 @@ export function ModuleCard({
                             ? "Als 'Geplant' markieren"
                             : "Als 'Bestanden' markieren"
                     }
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={handleTogglePassed}
+                    onPointerDown={stop}
+                    onClick={onTogglePassed}
                 >
                     {module.passed ? <PassedIcon /> : <PlannedIcon />}
                 </button>

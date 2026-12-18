@@ -29,6 +29,7 @@
                 "modulesByCategory": {}
             }
         ],
-        "modules": {}
+        "modules": {},
+        "targetEcts": 120
     }
 }
